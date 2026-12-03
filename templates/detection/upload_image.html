@@ -1,0 +1,324 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Analyze Image - CheatGuard AI{% endblock %}
+
+{% block content %}
+<div class="hero" style="padding-bottom: 2rem;">
+    <h1 class="hero-title">Image Analysis</h1>
+    <p class="hero-subtitle">
+        Upload an image for instant AI-powered cheating detection analysis
+    </p>
+</div>
+
+<div class="grid-2">
+    <!-- Upload Section -->
+    <div class="glass-card">
+        <h3 class="section-title" style="margin-bottom: 1rem;">Upload Image</h3>
+
+        <div class="upload-zone" id="uploadZone">
+            <input type="file" id="imageInput" accept="image/*" style="display: none;">
+            <div class="upload-icon">🖼️</div>
+            <div class="upload-text">
+                <h3>Drag & Drop Image Here</h3>
+                <p>or click to browse • JPG, PNG supported</p>
+            </div>
+        </div>
+
+        <!-- Original Image Preview -->
+        <div id="originalPreview" style="display: none; margin-top: 1.5rem;">
+            <h4 style="margin-bottom: 0.5rem; color: var(--text-secondary);">Original Image</h4>
+            <div class="video-container">
+                <img id="originalImage" style="width: 100%; border-radius: var(--radius-md);">
+            </div>
+            <p id="imageInfo" style="color: var(--text-muted); margin-top: 0.5rem; font-size: 0.9rem;"></p>
+        </div>
+
+        <div class="controls" style="margin-top: 1.5rem;">
+            <button id="analyzeBtn" class="btn btn-primary btn-lg" style="display: none;">
+                <span>🔍</span> Analyze Image
+            </button>
+            <button id="resetBtn" class="btn btn-secondary" style="display: none;">
+                <span>↺</span> Reset
+            </button>
+        </div>
+
+        <!-- Processing Indicator -->
+        <div id="processingIndicator" style="display: none; text-align: center; padding: 2rem;">
+            <div class="spinner" style="margin: 0 auto 1rem;"></div>
+            <p>Analyzing image with YOLOv8...</p>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div>
+        <!-- Annotated Image -->
+        <div class="glass-card" id="resultSection" style="display: none;">
+            <h3 class="section-title" style="margin-bottom: 1rem;">Analysis Result</h3>
+
+            <div class="video-container">
+                <img id="annotatedImage" style="width: 100%; border-radius: var(--radius-md);">
+            </div>
+
+            <div style="margin-top: 1rem;">
+                <a id="downloadBtn" class="btn btn-primary" download="analyzed_image.jpg">
+                    <span>📥</span> Download Annotated Image
+                </a>
+            </div>
+        </div>
+
+        <!-- Detection Statistics -->
+        <div class="glass-card" id="statsSection" style="display: none; margin-top: 1.5rem;">
+            <h3 class="section-title" style="margin-bottom: 1rem;">Detection Summary</h3>
+
+            <div id="verdictBanner" class="glass-card"
+                style="text-align: center; padding: 1.5rem; margin-bottom: 1.5rem;">
+                <!-- Will be filled by JavaScript -->
+            </div>
+
+            <div class="live-stats">
+                <div class="live-stat">
+                    <div class="value" id="statTotal">0</div>
+                    <div class="label">Total</div>
+                </div>
+                <div class="live-stat" style="color: var(--phone-color);">
+                    <div class="value" id="statPhone">0</div>
+                    <div class="label">📱 Phone</div>
+                </div>
+                <div class="live-stat" style="color: var(--posture-color);">
+                    <div class="value" id="statPosture">0</div>
+                    <div class="label">🪑 Posture</div>
+                </div>
+                <div class="live-stat" style="color: var(--position-color);">
+                    <div class="value" id="statPosition">0</div>
+                    <div class="label">🚶 Position</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detection Details -->
+        <div class="glass-card" id="detailsSection" style="display: none; margin-top: 1.5rem;">
+            <h3 class="section-title" style="margin-bottom: 1rem;">Detection Details</h3>
+            <div id="detectionsList" class="detection-alerts">
+                <!-- Will be filled by JavaScript -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detection Type Info Cards -->
+<div class="grid-2" style="max-width: 1000px; margin: 2rem auto 0;">
+    <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+        <div class="stat-icon"
+            style="margin: 0 auto 1rem; background: rgba(239, 68, 68, 0.2); color: var(--phone-color);">📱</div>
+        <h4>Phone Detection</h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Detects mobile phones using YOLOv8</p>
+    </div>
+
+    <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+        <div class="stat-icon"
+            style="margin: 0 auto 1rem; background: rgba(249, 115, 22, 0.2); color: var(--posture-color);">🪑</div>
+        <h4>Posture Analysis</h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Monitors body posture via pose estimation</p>
+    </div>
+
+    <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+        <div class="stat-icon"
+            style="margin: 0 auto 1rem; background: rgba(236, 72, 153, 0.2); color: var(--position-color);">🚶</div>
+        <h4>Position Tracking</h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Identifies standing or unusual positions</p>
+    </div>
+
+    <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+        <div class="stat-icon"
+            style="margin: 0 auto 1rem; background: rgba(234, 179, 8, 0.2); color: var(--document-color);">📄</div>
+        <h4>Document Passing</h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Detects hand proximity for paper exchange</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const uploadZone = document.getElementById('uploadZone');
+        const imageInput = document.getElementById('imageInput');
+        const originalPreview = document.getElementById('originalPreview');
+        const originalImage = document.getElementById('originalImage');
+        const imageInfo = document.getElementById('imageInfo');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const processingIndicator = document.getElementById('processingIndicator');
+        const resultSection = document.getElementById('resultSection');
+        const annotatedImage = document.getElementById('annotatedImage');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const statsSection = document.getElementById('statsSection');
+        const detailsSection = document.getElementById('detailsSection');
+        const detectionsList = document.getElementById('detectionsList');
+        const verdictBanner = document.getElementById('verdictBanner');
+
+        let currentFile = null;
+
+        // Click to upload
+        uploadZone.addEventListener('click', () => imageInput.click());
+
+        // Drag and drop
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('image/')) {
+                handleImageSelect(files[0]);
+            }
+        });
+
+        // File input change
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleImageSelect(e.target.files[0]);
+            }
+        });
+
+        function handleImageSelect(file) {
+            currentFile = file;
+
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                originalImage.src = e.target.result;
+                originalPreview.style.display = 'block';
+                uploadZone.style.display = 'none';
+                analyzeBtn.style.display = 'inline-flex';
+                resetBtn.style.display = 'inline-flex';
+
+                // Get image dimensions
+                const img = new Image();
+                img.onload = () => {
+                    imageInfo.textContent = `${file.name} • ${img.width}×${img.height} • ${formatFileSize(file.size)}`;
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+
+            // Hide previous results
+            resultSection.style.display = 'none';
+            statsSection.style.display = 'none';
+            detailsSection.style.display = 'none';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        // Analyze button click
+        analyzeBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+
+            analyzeBtn.style.display = 'none';
+            processingIndicator.style.display = 'block';
+
+            try {
+                const formData = new FormData();
+                formData.append('image', currentFile);
+
+                const response = await fetch('/api/analyze-image/', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    displayResults(result);
+                } else {
+                    throw new Error(result.error || 'Analysis failed');
+                }
+
+            } catch (error) {
+                alert('Error analyzing image: ' + error.message);
+                analyzeBtn.style.display = 'inline-flex';
+            }
+
+            processingIndicator.style.display = 'none';
+        });
+
+        // Reset button click
+        resetBtn.addEventListener('click', () => {
+            currentFile = null;
+            imageInput.value = '';
+            originalPreview.style.display = 'none';
+            uploadZone.style.display = 'block';
+            analyzeBtn.style.display = 'none';
+            resetBtn.style.display = 'none';
+            resultSection.style.display = 'none';
+            statsSection.style.display = 'none';
+            detailsSection.style.display = 'none';
+        });
+
+        function displayResults(result) {
+            // Show annotated image
+            annotatedImage.src = result.annotated_image;
+            downloadBtn.href = result.annotated_image;
+            resultSection.style.display = 'block';
+
+            // Show statistics
+            document.getElementById('statTotal').textContent = result.total_detections;
+            document.getElementById('statPhone').textContent = result.detection_counts.phone;
+            document.getElementById('statPosture').textContent = result.detection_counts.posture;
+            document.getElementById('statPosition').textContent = result.detection_counts.position;
+            statsSection.style.display = 'block';
+
+            // Show verdict
+            if (result.summary.is_cheating_detected) {
+                verdictBanner.innerHTML = `
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">⚠️</div>
+                <h3 style="color: var(--phone-color);">Suspicious Activity Detected</h3>
+                <p style="color: var(--text-muted);">${result.total_detections} potential cheating behavior(s) found</p>
+            `;
+                verdictBanner.style.borderColor = 'var(--phone-color)';
+            } else {
+                verdictBanner.innerHTML = `
+                <div style="font-size: 3rem; margin-bottom: 0.5rem;">✅</div>
+                <h3 style="color: var(--success-color);">No Cheating Detected</h3>
+                <p style="color: var(--text-muted);">Image appears normal</p>
+            `;
+                verdictBanner.style.borderColor = 'var(--success-color)';
+            }
+
+            // Show detection details
+            if (result.detections.length > 0) {
+                const icons = { 'phone': '📱', 'posture': '🪑', 'position': '🚶', 'document': '📄' };
+
+                detectionsList.innerHTML = result.detections.map(det => `
+                <div class="alert-item ${det.type}">
+                    <div class="alert-icon">${icons[det.type] || '⚠️'}</div>
+                    <div class="alert-content">
+                        <div class="alert-title">${det.type_display}</div>
+                        <div class="alert-time">${det.details || ''}</div>
+                    </div>
+                    <div class="alert-confidence">${det.confidence}%</div>
+                </div>
+            `).join('');
+
+                detailsSection.style.display = 'block';
+            } else {
+                detailsSection.style.display = 'none';
+            }
+
+            analyzeBtn.style.display = 'inline-flex';
+        }
+    });
+</script>
+{% endblock %}

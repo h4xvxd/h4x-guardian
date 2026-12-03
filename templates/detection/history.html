@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}Detection History - CheatGuard AI{% endblock %}
+
+{% block content %}
+<div class="hero" style="padding-bottom: 2rem;">
+    <h1 class="hero-title">Detection History</h1>
+    <p class="hero-subtitle">
+        Browse all analyzed videos and detection results
+    </p>
+</div>
+
+<!-- Filter Tabs -->
+<div class="glass-card" style="margin-bottom: 2rem;">
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="{% url 'detection:history' %}"
+            class="btn {% if not detection_type %}btn-primary{% else %}btn-secondary{% endif %}">
+            All Types
+        </a>
+        <a href="{% url 'detection:history' %}?type=phone"
+            class="btn {% if detection_type == 'phone' %}btn-primary{% else %}btn-secondary{% endif %}">
+            📱 Phone
+        </a>
+        <a href="{% url 'detection:history' %}?type=posture"
+            class="btn {% if detection_type == 'posture' %}btn-primary{% else %}btn-secondary{% endif %}">
+            🪑 Posture
+        </a>
+        <a href="{% url 'detection:history' %}?type=position"
+            class="btn {% if detection_type == 'position' %}btn-primary{% else %}btn-secondary{% endif %}">
+            🚶 Position
+        </a>
+        <a href="{% url 'detection:history' %}?type=document"
+            class="btn {% if detection_type == 'document' %}btn-primary{% else %}btn-secondary{% endif %}">
+            📄 Document
+        </a>
+    </div>
+</div>
+
+<div class="grid-2">
+    <!-- Videos List -->
+    <div class="glass-card">
+        <div class="section-header">
+            <h3 class="section-title">Analyzed Videos</h3>
+            <a href="{% url 'detection:upload' %}" class="btn btn-primary" style="padding: 0.5rem 1rem;">+ New</a>
+        </div>
+
+        {% if videos %}
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Video</th>
+                    <th>Status</th>
+                    <th>Detections</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for video in videos %}
+                <tr onclick="window.location='{% url 'detection:video_detail' video.id %}'" style="cursor: pointer;">
+                    <td>{{ video.title }}</td>
+                    <td><span class="badge {{ video.status }}">{{ video.status }}</span></td>
+                    <td>{{ video.total_detections }}</td>
+                    <td>{{ video.uploaded_at|date:"M d" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon">📹</div>
+            <p>No videos yet</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Live Sessions -->
+    <div class="glass-card">
+        <div class="section-header">
+            <h3 class="section-title">Live Sessions</h3>
+            <a href="{% url 'detection:live' %}" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Start Live</a>
+        </div>
+
+        {% if sessions %}
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Session</th>
+                    <th>Status</th>
+                    <th>Detections</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for session in sessions %}
+                <tr>
+                    <td>{{ session.name }}</td>
+                    <td>
+                        {% if session.is_active %}
+                        <span class="badge processing pulse">LIVE</span>
+                        {% else %}
+                        <span class="badge completed">Ended</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ session.total_detections }}</td>
+                    <td>{{ session.started_at|date:"M d" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon">🎥</div>
+            <p>No live sessions yet</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Recent Detections -->
+<div class="glass-card" style="margin-top: 2rem;">
+    <div class="section-header">
+        <h3 class="section-title">Recent Detections</h3>
+    </div>
+
+    {% if detections %}
+    <table class="history-table">
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Confidence</th>
+                <th>Source</th>
+                <th>Timestamp</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for det in detections %}
+            <tr>
+                <td><span class="badge {{ det.detection_type }}">{{ det.get_detection_type_display }}</span></td>
+                <td>{{ det.confidence|floatformat:0 }}%</td>
+                <td>
+                    {% if det.video %}
+                    <a href="{% url 'detection:video_detail' det.video.id %}">{{ det.video.title }}</a>
+                    {% elif det.session %}
+                    {{ det.session.name }}
+                    {% else %}
+                    Unknown
+                    {% endif %}
+                </td>
+                <td>{{ det.timestamp|floatformat:2 }}s</td>
+                <td>{{ det.created_at|date:"M d, H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">🔍</div>
+        <p>No detections recorded yet</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

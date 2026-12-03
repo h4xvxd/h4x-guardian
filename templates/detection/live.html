@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Live Detection - CheatGuard AI{% endblock %}
+
+{% block content %}
+<div class="hero" style="padding-bottom: 2rem;">
+    <h1 class="hero-title">Live Detection</h1>
+    <p class="hero-subtitle">
+        Real-time cheating detection using your webcam
+    </p>
+</div>
+
+<div class="live-layout">
+    <!-- Video Feed Section -->
+    <div>
+        <div class="glass-card">
+            <div class="video-feed" id="videoFeed">
+                <div class="feed-placeholder" id="feedPlaceholder">
+                    <div class="icon">📹</div>
+                    <p>Click "Start Detection" to begin</p>
+                </div>
+                <video id="webcamVideo" autoplay muted playsinline style="display: none;"></video>
+                <canvas id="outputCanvas" style="display: none;"></canvas>
+                <img id="processedFrame" style="display: none; width: 100%; height: 100%; object-fit: cover;">
+            </div>
+
+            <div class="controls">
+                <button id="startBtn" class="btn btn-primary btn-lg">
+                    <span>▶️</span> Start Detection
+                </button>
+                <button id="stopBtn" class="btn btn-danger btn-lg" style="display: none;">
+                    <span>⏹</span> Stop Detection
+                </button>
+            </div>
+        </div>
+
+        <!-- Live Statistics -->
+        <div class="glass-card" style="margin-top: 1.5rem;">
+            <div class="section-header">
+                <h3 class="section-title">Session Statistics</h3>
+                <span class="badge processing pulse" id="sessionStatus" style="display: none;">LIVE</span>
+            </div>
+
+            <div class="live-stats">
+                <div class="live-stat">
+                    <div class="value" id="liveTotal">0</div>
+                    <div class="label">Total</div>
+                </div>
+                <div class="live-stat" style="color: var(--phone-color);">
+                    <div class="value" id="livePhone">0</div>
+                    <div class="label">Phone</div>
+                </div>
+                <div class="live-stat" style="color: var(--posture-color);">
+                    <div class="value" id="livePosture">0</div>
+                    <div class="label">Posture</div>
+                </div>
+                <div class="live-stat" style="color: var(--position-color);">
+                    <div class="value" id="livePosition">0</div>
+                    <div class="label">Position</div>
+                </div>
+            </div>
+
+            <div class="chart-container" style="height: 200px;">
+                <canvas id="liveChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detection Alerts Panel -->
+    <div class="glass-card">
+        <div class="section-header">
+            <h3 class="section-title">Detection Alerts</h3>
+            <button class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.8rem;"
+                onclick="clearAlerts()">Clear</button>
+        </div>
+
+        <div class="detection-alerts" id="alertsList">
+            <div class="empty-state" id="noAlerts">
+                <div class="icon">🔔</div>
+                <p>Alerts will appear here when cheating behaviors are detected</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/charts.js' %}"></script>
+<script src="{% static 'js/live-detection.js' %}"></script>
+{% endblock %}

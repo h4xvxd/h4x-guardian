@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - CheatGuard AI{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero">
+    <h1 class="hero-title">ExamGuardian</h1>
+    <p class="hero-subtitle">
+        Advanced AI-powered classroom monitoring system using YOLOv8 for real-time  suspicious cheating detection
+    </p>
+</div>
+
+<!-- Statistics Cards -->
+<div class="stats-grid">
+    <div class="glass-card stat-card total">
+        <div class="stat-icon">📊</div>
+        <div class="stat-value" id="total-count">{{ total_detections }}</div>
+        <div class="stat-label">Total Detections</div>
+    </div>
+
+    <div class="glass-card stat-card phone">
+        <div class="stat-icon">📱</div>
+        <div class="stat-value">{{ phone_detections }}</div>
+        <div class="stat-label">Phone Usage</div>
+    </div>
+
+    <div class="glass-card stat-card posture">
+        <div class="stat-icon">🪑</div>
+        <div class="stat-value">{{ posture_detections }}</div>
+        <div class="stat-label">Wrong Posture</div>
+    </div>
+
+    <div class="glass-card stat-card position">
+        <div class="stat-icon">🚶</div>
+        <div class="stat-value">{{ position_detections }}</div>
+        <div class="stat-label">Left Position</div>
+    </div>
+
+    <div class="glass-card stat-card document">
+        <div class="stat-icon">📄</div>
+        <div class="stat-value">{{ document_detections }}</div>
+        <div class="stat-label">Document Passing</div>
+    </div>
+</div>
+
+<!-- Action Cards -->
+<div class="action-cards">
+    <a href="{% url 'detection:upload' %}" class="glass-card action-card">
+        <div class="action-icon">📤</div>
+        <h3 class="action-title">Upload Video</h3>
+        <p class="action-desc">Analyze recorded exam footage for cheating behaviors</p>
+    </a>
+
+    <a href="{% url 'detection:live' %}" class="glass-card action-card">
+        <div class="action-icon">🎥</div>
+        <h3 class="action-title">Live Detection</h3>
+        <p class="action-desc">Real-time monitoring using webcam feed</p>
+    </a>
+
+    <a href="{% url 'detection:history' %}" class="glass-card action-card">
+        <div class="action-icon">📜</div>
+        <h3 class="action-title">View History</h3>
+        <p class="action-desc">Browse past detection results and analytics</p>
+    </a>
+</div>
+
+<!-- Charts Section -->
+<div class="grid-2" style="margin-top: 3rem;">
+    <div class="glass-card">
+        <div class="section-header">
+            <h3 class="section-title">Detection Distribution</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="typeChart"></canvas>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <div class="section-header">
+            <h3 class="section-title">Daily Trend</h3>
+        </div>
+        <div class="chart-container">
+            <canvas id="dailyChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="glass-card" style="margin-top: 2rem;">
+    <div class="section-header">
+        <h3 class="section-title">Recent Videos</h3>
+        <a href="{% url 'detection:history' %}" class="btn btn-secondary">View All</a>
+    </div>
+
+    {% if recent_videos %}
+    <table class="history-table">
+        <thead>
+            <tr>
+                <th>Video</th>
+                <th>Status</th>
+                <th>Detections</th>
+                <th>Date</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for video in recent_videos %}
+            <tr>
+                <td>{{ video.title }}</td>
+                <td><span class="badge {{ video.status }}">{{ video.status }}</span></td>
+                <td>{{ video.total_detections }}</td>
+                <td>{{ video.uploaded_at|date:"M d, Y H:i" }}</td>
+                <td>
+                    <a href="{% url 'detection:video_detail' video.id %}" class="btn btn-secondary"
+                        style="padding: 0.5rem 1rem; font-size: 0.8rem;">View</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">📹</div>
+        <p>No videos analyzed yet. Upload a video to get started!</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/charts.js' %}"></script>
+<script>
+    // Initialize charts on page load
+    document.addEventListener('DOMContentLoaded', function () {
+        initDashboardCharts();
+    });
+</script>
+{% endblock %}

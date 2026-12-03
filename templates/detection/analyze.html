@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Analysis - {{ video.title }} - CheatGuard AI{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+    <a href="{% url 'detection:history' %}" class="btn btn-secondary" style="margin-bottom: 1rem;">
+        ← Back to History
+    </a>
+    <h2>{{ video.title }}</h2>
+    <p style="color: var(--text-muted);">Uploaded {{ video.uploaded_at|date:"F d, Y H:i" }}</p>
+</div>
+
+{% if video.status == 'processing' %}
+<div class="glass-card" style="text-align: center; padding: 4rem;">
+    <div class="spinner" style="margin: 0 auto 2rem;"></div>
+    <h3>Analyzing Video...</h3>
+    <p style="color: var(--text-muted);">Please wait while we process the video. This may take a few minutes.</p>
+    <div class="progress-bar" style="max-width: 400px; margin: 2rem auto 0;">
+        <div class="progress-fill pulse" style="width: 70%;"></div>
+    </div>
+    <p style="color: var(--text-muted); margin-top: 1rem;">Page will refresh automatically</p>
+</div>
+<script>
+    setTimeout(() => location.reload(), 5000);
+</script>
+
+{% elif video.status == 'completed' %}
+<div class="grid-2">
+    <!-- Video Player -->
+    <div class="glass-card">
+        <h3 class="section-title" style="margin-bottom: 1rem;">Processed Video</h3>
+        <div class="video-container">
+            {% if video.processed_video %}
+            <video controls playsinline id="videoPlayer">
+                <source src="{{ video.processed_video.url }}" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+            {% elif video.video_file %}
+            <video controls playsinline id="videoPlayer">
+                <source src="{{ video.video_file.url }}" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+            {% endif %}
+        </div>
+
+        <div style="margin-top: 1rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+            {% if video.video_file %}
+            <a href="{{ video.video_file.url }}" class="btn btn-secondary" download>
+                <span>📥</span> Download Original
+            </a>
+            {% endif %}
+            {% if video.processed_video %}
+            <a href="{{ video.processed_video.url }}" class="btn btn-primary" download>
+                <span>📥</span> Download Annotated
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Video Info -->
+        <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1);">
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                <div>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;">Duration</span>
+                    <p style="font-weight: 600;">{{ video.duration|floatformat:1 }}s</p>
+                </div>
+                <div>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;">Analyzed On</span>
+                    <p style="font-weight: 600;">{{ video.uploaded_at|date:"M d, Y" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div>
+        <!-- Detection Summary with Icons -->
+        <div class="glass-card" style="margin-bottom: 1.5rem;">
+            <h3 class="section-title" style="margin-bottom: 1rem;">Detection Summary</h3>
+
+            <div class="live-stats">
+                <div class="live-stat">
+                    <div class="value" style="font-size: 2.5rem;">{{ video.total_detections }}</div>
+                    <div class="label">Total Detections</div>
+                </div>
+            </div>
+
+            <!-- Detailed Stats with Progress Bars -->
+            <div style="margin-top: 1.5rem;">
+                <!-- Phone -->
+                <div style="margin-bottom: 1rem;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+                        <span style="display: flex; align-items: center; gap: 0.5rem;">
+                            <span>📱</span> Phone Usage
+                        </span>
+                        <span style="color: var(--phone-color); font-weight: 600;">{{ video.phone_detections }}</span>
+                    </div>
+                    <div class="progress-bar" style="height: 6px;">
+                        <div class="progress-fill"
+                            style="width: {% widthratio video.phone_detections video.total_detections 100 %}%; background: var(--phone-color);">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Posture -->
+                <div style="margin-bottom: 1rem;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+                        <span style="display: flex; align-items: center; gap: 0.5rem;">
+                            <span>🪑</span> Wrong Posture
+                        </span>
+                        <span style="color: var(--posture-color); font-weight: 600;">
+                            {{ video.posture_detections }}</span>
+                    </div>
+                    <div class="progress-bar" style="height: 6px;">
+                        <div class="progress-fill"
+                            style="width: {% widthratio video.posture_detections video.total_detections 100 %}%; background: var(--posture-color);">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Position -->
+                <div style="margin-bottom: 1rem;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+                        <span style="display: flex; align-items: center; gap: 0.5rem;">
+                            <span>🚶</span> Left Position
+                        </span>
+                        <span style="color: var(--position-color); font-weight: 600;">
+                            {{ video.position_detections }}
+                        </span>
+                    </div>
+                    <div class="progress-bar" style="height: 6px;">
+                        <div class="progress-fill"
+                            style="width: {% widthratio video.position_detections video.total_detections 100 %}%; background: var(--position-color);">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Document -->
+                <div style="margin-bottom: 0;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+                        <span style="display: flex; align-items: center; gap: 0.5rem;">
+                            <span>📄</span> Document Passing
+                        </span>
+                        <span style="color: var(--document-color); font-weight: 600;">
+                            {{ video.document_detections }}
+                        </span>
+                    </div>
+                    <div class="progress-bar" style="height: 6px;">
+                        <div class="progress-fill"
+                            style="width: {% widthratio video.document_detections video.total_detections 100 %}%; background: var(--document-color);">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3 class="section-title" style="margin-bottom: 1rem;">Distribution</h3>
+            <div class="chart-container" style="height: 200px;">
+                <canvas id="videoChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detections Timeline -->
+<div class="glass-card" style="margin-top: 2rem;">
+    <h3 class="section-title" style="margin-bottom: 1rem;">Detection Timeline</h3>
+
+    {% if detections %}
+    <table class="history-table">
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Confidence</th>
+                <th>Time</th>
+                <th>Frame</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for det in detections %}
+            <tr>
+                <td><span class="badge {{ det.detection_type }}">{{ det.get_detection_type_display }}</span></td>
+                <td>{{ det.confidence|floatformat:0 }}%</td>
+                <td>{{ det.timestamp|floatformat:1 }}s</td>
+                <td>#{{ det.frame_number }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">✅</div>
+        <p>No cheating behaviors detected in this video!</p>
+    </div>
+    {% endif %}
+</div>
+
+{% elif video.status == 'failed' %}
+<div class="glass-card" style="text-align: center; padding: 4rem;">
+    <div style="font-size: 4rem; margin-bottom: 1rem;">❌</div>
+    <h3>Analysis Failed</h3>
+    <p style="color: var(--text-muted); margin-bottom: 2rem;">There was an error processing this video. Please try
+        again.</p>
+    <a href="{% url 'detection:upload' %}" class="btn btn-primary">Upload New Video</a>
+</div>
+
+{% else %}
+<div class="glass-card" style="text-align: center; padding: 4rem;">
+    <div style="font-size: 4rem; margin-bottom: 1rem;">⏳</div>
+    <h3>Pending Analysis</h3>
+    <p style="color: var(--text-muted); margin-bottom: 2rem;">This video is waiting to be analyzed.</p>
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Start Analysis</button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if video.status == 'completed' %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const ctx = document.getElementById('videoChart').getContext('2d');
+
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Phone', 'Posture', 'Position', 'Document'],
+                datasets: [{
+                    data: [
+                        {{ video.phone_detections }}, {{ video.posture_detections }},{{ video.position_detections }}, {{ video.document_detections }}
+                    ],
+
+        backgroundColor: [
+        'rgba(239, 68, 68, 0.8)',
+        'rgba(249, 115, 22, 0.8)',
+        'rgba(236, 72, 153, 0.8)',
+        'rgba(234, 179, 8, 0.8)'
+    ],
+        borderWidth: 0
+                }]
+            },
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '60%',
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    color: 'rgba(255,255,255,0.7)',
+                    padding: 15,
+                    usePointStyle: true
+                }
+            }
+        }
+    }
+        });
+
+    // Try to fix video playback issue
+    const videoPlayer = document.getElementById('videoPlayer');
+    if (videoPlayer) {
+        videoPlayer.addEventListener('error', function (e) {
+            console.log('Video error:', e);
+            // If video doesn't play, show a message with download link
+            const parent = videoPlayer.parentElement;
+            parent.innerHTML = `
+                    <div style="text-align: center; padding: 2rem; background: rgba(0,0,0,0.3); border-radius: 8px;">
+                        <p style="color: var(--text-muted); margin-bottom: 1rem;">
+                            Video preview unavailable. Please download to view.
+                        </p>
+                    </div>
+                `;
+        });
+    }
+    });
+</script>
+{% endif %}
+{% endblock %}

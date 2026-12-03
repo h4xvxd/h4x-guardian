@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Video - CheatGuard AI{% endblock %}
+
+{% block content %}
+<div class="hero" style="padding-bottom: 2rem;">
+    <h1 class="hero-title">Upload Video</h1>
+    <p class="hero-subtitle">
+        Upload exam footage for AI-powered cheating behavior analysis
+    </p>
+</div>
+
+<div class="glass-card" style="max-width: 800px; margin: 0 auto;">
+    <form id="uploadForm" method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label class="form-label">Video Title</label>
+            <input type="text" name="title" class="form-input" placeholder="e.g., Exam Room A - Dec 2024" required>
+        </div>
+
+        <div class="upload-zone" id="uploadZone">
+            <input type="file" name="video" id="videoInput" accept="video/*" required>
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">
+                <h3>Drag & Drop Video Here</h3>
+                <p>or click to browse • MP4, AVI, MOV supported</p>
+            </div>
+        </div>
+
+        <!-- Video Preview -->
+        <div id="previewContainer" style="display: none; margin-top: 1.5rem;">
+            <div class="video-container">
+                <video id="videoPreview" controls></video>
+            </div>
+            <p style="text-align: center; margin-top: 0.5rem; color: var(--text-muted);">
+                <span id="fileName"></span> • <span id="fileSize"></span>
+            </p>
+        </div>
+
+        <!-- Progress Bar -->
+        <div id="progressContainer" style="display: none; margin-top: 1.5rem;">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <p style="text-align: center; margin-top: 0.5rem; color: var(--text-muted);">
+                <span id="progressText">Uploading...</span>
+            </p>
+        </div>
+
+        <div class="controls" style="justify-content: center; margin-top: 2rem;">
+            <button type="submit" class="btn btn-primary btn-lg" id="uploadBtn">
+                <span>🚀</span> Upload & Analyze
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Detection Info -->
+<div class="grid-2" style="max-width: 800px; margin: 2rem auto 0;">
+    <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+        <div class="stat-icon"
+            style="margin: 0 auto 1rem; background: rgba(239, 68, 68, 0.2); color: var(--phone-color);">📱</div>
+        <h4>Phone Detection</h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Detects mobile phones using YOLOv8</p>
+    </div>
+
+    <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+        <div class="stat-icon"
+            style="margin: 0 auto 1rem; background: rgba(249, 115, 22, 0.2); color: var(--posture-color);">🪑</div>
+        <h4>Posture Analysis</h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Monitors body posture via pose estimation</p>
+    </div>
+
+    <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+        <div class="stat-icon"
+            style="margin: 0 auto 1rem; background: rgba(236, 72, 153, 0.2); color: var(--position-color);">🚶</div>
+        <h4>Position Tracking</h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Tracks if students leave their seats</p>
+    </div>
+
+    <div class="glass-card" style="text-align: center; padding: 1.5rem;">
+        <div class="stat-icon"
+            style="margin: 0 auto 1rem; background: rgba(234, 179, 8, 0.2); color: var(--document-color);">📄</div>
+        <h4>Document Passing</h4>
+        <p style="color: var(--text-secondary); font-size: 0.9rem;">Detects hand-to-hand proximity</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const uploadZone = document.getElementById('uploadZone');
+        const videoInput = document.getElementById('videoInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const videoPreview = document.getElementById('videoPreview');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const uploadForm = document.getElementById('uploadForm');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const uploadBtn = document.getElementById('uploadBtn');
+
+        // Click to upload
+        uploadZone.addEventListener('click', () => videoInput.click());
+
+        // Drag and drop
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                videoInput.files = files;
+                handleFileSelect(files[0]);
+            }
+        });
+
+        // File input change
+        videoInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            if (!file.type.startsWith('video/')) {
+                alert('Please select a video file');
+                return;
+            }
+
+            // Show preview
+            previewContainer.style.display = 'block';
+            videoPreview.src = URL.createObjectURL(file);
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+
+            // Hide upload zone
+            uploadZone.style.display = 'none';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        // Form submission
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(uploadForm);
+
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<span class="spinner" style="width: 20px; height: 20px;"></span> Uploading...';
+            progressContainer.style.display = 'block';
+
+            try {
+                const xhr = new XMLHttpRequest();
+
+                xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable) {
+                        const percent = (e.loaded / e.total) * 100;
+                        progressFill.style.width = percent + '%';
+                        progressText.textContent = `Uploading... ${percent.toFixed(0)}%`;
+                    }
+                };
+
+                xhr.onload = function () {
+                    if (xhr.status === 200) {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.success) {
+                            progressText.textContent = 'Upload complete! Redirecting to analysis...';
+                            progressFill.style.width = '100%';
+                            setTimeout(() => {
+                                window.location.href = response.redirect_url;
+                            }, 1000);
+                        } else {
+                            throw new Error(response.error || 'Upload failed');
+                        }
+                    } else {
+                        throw new Error('Upload failed');
+                    }
+                };
+
+                xhr.onerror = function () {
+                    throw new Error('Network error');
+                };
+
+                xhr.open('POST', '{% url "detection:upload" %}');
+                xhr.send(formData);
+
+            } catch (error) {
+                alert('Error: ' + error.message);
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '<span>🚀</span> Upload & Analyze';
+                progressContainer.style.display = 'none';
+            }
+        });
+    });
+</script>
+{% endblock %}
